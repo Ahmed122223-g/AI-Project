@@ -1,0 +1,54 @@
+{
+  "name": "Depth 4 Binary Tree",
+  "description": "16-leaf binary game tree ideal for comparing Minimax vs Alpha-Beta with move ordering.",
+  "root": {
+    "id": "R",
+    "type": "MAX",
+    "children": [
+      {
+        "id": "A",
+        "type": "MIN",
+        "children": [
+          {
+            "id": "A1",
+            "type": "MAX",
+            "children": [
+              {"id": "A1a", "type": "MIN", "children": [{"id": "V1", "value": 10}, {"id": "V2", "value": 9}]},
+              {"id": "A1b", "type": "MIN", "children": [{"id": "V3", "value": 14}, {"id": "V4", "value": 18}]}
+            ]
+          },
+          {
+            "id": "A2",
+            "type": "MAX",
+            "children": [
+              {"id": "A2a", "type": "MIN", "children": [{"id": "V5", "value": 5}, {"id": "V6", "value": 4}]},
+              {"id": "A2b", "type": "MIN", "children": [{"id": "V7", "value": 50}, {"id": "V8", "value": 3}]}
+            ]
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "type": "MIN",
+        "children": [
+          {
+            "id": "B1",
+            "type": "MAX",
+            "children": [
+              {"id": "B1a", "type": "MIN", "children": [{"id": "V9", "value": 4}, {"id": "V10", "value": 1}]},
+              {"id": "B1b", "type": "MIN", "children": [{"id": "V11", "value": 3}, {"id": "V12", "value": 2}]}
+            ]
+          },
+          {
+            "id": "B2",
+            "type": "MAX",
+            "children": [
+              {"id": "B2a", "type": "MIN", "children": [{"id": "V13", "value": 7}, {"id": "V14", "value": 5}]},
+              {"id": "B2b", "type": "MIN", "children": [{"id": "V15", "value": 8}, {"id": "V16", "value": 6}]}
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

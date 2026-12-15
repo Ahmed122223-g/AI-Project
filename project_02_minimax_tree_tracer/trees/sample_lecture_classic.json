@@ -1,0 +1,54 @@
+{
+  "name": "Lecture 4 Classic Minimax Tree (Depth 3)",
+  "description": "Classic textbook game tree illustrating MAX/MIN layers and Alpha-Beta pruning.",
+  "root": {
+    "id": "A",
+    "type": "MAX",
+    "children": [
+      {
+        "id": "B",
+        "type": "MIN",
+        "children": [
+          {
+            "id": "D",
+            "type": "MAX",
+            "children": [
+              {"id": "L1", "value": 3},
+              {"id": "L2", "value": 5}
+            ]
+          },
+          {
+            "id": "E",
+            "type": "MAX",
+            "children": [
+              {"id": "L3", "value": 6},
+              {"id": "L4", "value": 9}
+            ]
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "type": "MIN",
+        "children": [
+          {
+            "id": "F",
+            "type": "MAX",
+            "children": [
+              {"id": "L5", "value": 1},
+              {"id": "L6", "value": 2}
+            ]
+          },
+          {
+            "id": "G",
+            "type": "MAX",
+            "children": [
+              {"id": "L7", "value": 0},
+              {"id": "L8", "value": -1}
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

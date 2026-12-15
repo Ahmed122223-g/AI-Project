@@ -1,0 +1,104 @@
+# Family Relations Dataset (4 Generations) - 74 facts
+# Format: predicate(arg1, arg2)   OR   predicate(arg1)
+# Predicates: father, mother, male, female, spouse
+
+# --- Gender facts (Generation 1: Great-Grandparents) ---
+male(ibrahim)
+female(fatima)
+male(mahmoud)
+female(amina)
+
+# --- Gender facts (Generation 2: Grandparents & Siblings) ---
+male(hassan)
+female(salma)
+male(karim)
+female(mona)
+male(tarek)
+female(nadia)
+
+# --- Gender facts (Generation 3: Parents, Uncles, Aunts) ---
+male(ahmed)
+female(layla)
+male(omar)
+female(dina)
+male(youssef)
+female(heba)
+male(khaled)
+female(rania)
+male(sami)
+female(hana)
+
+# --- Gender facts (Generation 4: Children & Cousins) ---
+male(ali)
+female(noor)
+male(zaid)
+female(sara)
+male(adam)
+female(jana)
+male(rami)
+female(mariam)
+male(bilal)
+female(lara)
+
+# --- Spouse facts (symmetric inferred by rules) ---
+spouse(ibrahim, fatima)
+spouse(mahmoud, amina)
+spouse(hassan, salma)
+spouse(karim, mona)
+spouse(tarek, nadia)
+spouse(ahmed, layla)
+spouse(omar, dina)
+spouse(youssef, heba)
+spouse(khaled, rania)
+
+# --- Father facts ---
+father(ibrahim, hassan)
+father(ibrahim, karim)
+father(ibrahim, nadia)
+father(mahmoud, salma)
+father(mahmoud, mona)
+father(mahmoud, tarek)
+
+father(hassan, ahmed)
+father(hassan, omar)
+father(hassan, heba)
+father(karim, youssef)
+father(karim, rania)
+father(tarek, layla)
+father(tarek, dina)
+father(tarek, khaled)
+
+father(ahmed, ali)
+father(ahmed, noor)
+father(omar, zaid)
+father(omar, sara)
+father(youssef, adam)
+father(youssef, jana)
+father(khaled, rami)
+father(khaled, mariam)
+
+# --- Mother facts ---
+mother(fatima, hassan)
+mother(fatima, karim)
+mother(fatima, nadia)
+mother(amina, salma)
+mother(amina, mona)
+mother(amina, tarek)
+
+mother(salma, ahmed)
+mother(salma, omar)
+mother(salma, heba)
+mother(mona, youssef)
+mother(mona, rania)
+mother(nadia, layla)
+mother(nadia, dina)
+mother(nadia, khaled)
+
+mother(layla, ali)
+mother(layla, noor)
+mother(dina, zaid)
+mother(dina, sara)
+mother(heba, adam)
+mother(heba, jana)
+mother(rania, rami)
+mother(rania, mariam)

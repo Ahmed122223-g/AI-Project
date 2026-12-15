@@ -1,0 +1,9 @@
+Course,Instructor,Enrollment,Room,Capacity,Slot,Preferred Slot
+CS101,Dr.Ali,55,R102,60,Sun-9,Sun-9
+CS102,Dr.Ali,35,Lab1,35,Sun-11,Sun-11
+AI201,Dr.Sara,80,HallA,100,Mon-9,Mon-9
+AI202,Dr.Sara,45,R102,60,Mon-11,Mon-11
+DB301,Dr.Omar,30,Lab1,35,Tue-9,Tue-9
+DB302,Dr.Omar,50,HallA,100,Tue-11,Tue-11
+ML401,Dr.Nour,90,HallA,100,Mon-1,Mon-1
+SE305,Dr.Hana,40,R102,60,Sun-1,Sun-1

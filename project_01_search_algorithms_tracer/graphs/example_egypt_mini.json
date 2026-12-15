@@ -1,0 +1,26 @@
+{
+  "start": "Cairo",
+  "goal": "Aswan",
+  "directed": false,
+  "nodes": {
+    "Cairo": {"x": 200, "y": 90, "h": 680},
+    "Tanta": {"x": 110, "y": 170, "h": 760},
+    "Suez": {"x": 360, "y": 130, "h": 620},
+    "Minya": {"x": 220, "y": 220, "h": 470},
+    "Assiut": {"x": 280, "y": 310, "h": 340},
+    "Hurghada": {"x": 470, "y": 260, "h": 310},
+    "Luxor": {"x": 380, "y": 380, "h": 180},
+    "Aswan": {"x": 540, "y": 420, "h": 0}
+  },
+  "edges": [
+    {"from": "Cairo", "to": "Tanta", "cost": 95},
+    {"from": "Cairo", "to": "Suez", "cost": 140},
+    {"from": "Cairo", "to": "Minya", "cost": 245},
+    {"from": "Tanta", "to": "Minya", "cost": 330},
+    {"from": "Suez", "to": "Hurghada", "cost": 395},
+    {"from": "Minya", "to": "Assiut", "cost": 130},
+    {"from": "Assiut", "to": "Luxor", "cost": 280},
+    {"from": "Hurghada", "to": "Luxor", "cost": 300},
+    {"from": "Luxor", "to": "Aswan", "cost": 210}
+  ]
+}

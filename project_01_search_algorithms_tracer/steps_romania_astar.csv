@@ -1,0 +1,7 @@
+Step,Expanded,g(n),h(n),f(n),Added Children,Explored Set,Frontier,Note
+1,Arad,0,366,366,"Sibiu, Timisoara, Zerind",Arad,"Sibiu(g=140,h=253,f=393) | Timisoara(g=118,h=329,f=447) | Zerind(g=75,h=374,f=449)",
+2,Sibiu,140,253,393,"Fagaras, Oradea, Rimnicu Vilcea","Arad, Sibiu","Rimnicu Vilcea(g=220,h=193,f=413) | Fagaras(g=239,h=176,f=415) | Timisoara(g=118,h=329,f=447) | Zerind(g=75,h=374,f=449) | Oradea(g=291,h=380,f=671)",
+3,Rimnicu Vilcea,220,193,413,"Craiova, Pitesti","Arad, Sibiu, Rimnicu Vilcea","Fagaras(g=239,h=176,f=415) | Pitesti(g=317,h=100,f=417) | Timisoara(g=118,h=329,f=447) | Zerind(g=75,h=374,f=449) | Craiova(g=366,h=160,f=526) | Oradea(g=291,h=380,f=671)",
+4,Fagaras,239,176,415,Bucharest,"Arad, Sibiu, Rimnicu Vilcea, Fagaras","Pitesti(g=317,h=100,f=417) | Timisoara(g=118,h=329,f=447) | Zerind(g=75,h=374,f=449) | Bucharest(g=450,h=0,f=450) | Craiova(g=366,h=160,f=526) | Oradea(g=291,h=380,f=671)",
+5,Pitesti,317,100,417,"Bucharest, Craiova","Arad, Sibiu, Rimnicu Vilcea, Fagaras, Pitesti","Bucharest(g=418,h=0,f=418) | Timisoara(g=118,h=329,f=447) | Zerind(g=75,h=374,f=449) | Bucharest(g=450,h=0,f=450) | Craiova(g=366,h=160,f=526) | Craiova(g=455,h=160,f=615) | Oradea(g=291,h=380,f=671)",
+6,Bucharest,418,0,418,,"Arad, Sibiu, Rimnicu Vilcea, Fagaras, Pitesti, Bucharest","Timisoara(g=118,h=329,f=447) | Zerind(g=75,h=374,f=449) | Bucharest(g=450,h=0,f=450) | Craiova(g=366,h=160,f=526) | Craiova(g=455,h=160,f=615) | Oradea(g=291,h=380,f=671)",Goal found
