@@ -1,87 +1,99 @@
 import argparse
-import tkinter as tk
-from tkinter import messagebox, ttk
 
-from knn_flowers import knn_predict_one, load_dataset, run_experiments, save_accuracy_chart
-from sklearn.preprocessing import StandardScaler
+from knn_engine import (
+    knn_predict_detailed,
+    run_full_experiments,
+    save_report_charts,
+    transform_standardizer,
+)
 
-class FlowerGUI:
-    def __init__(self, root):
-        self.root = root
-        self.root.title("KNN Flower Classifier (Project 12 - Team of 6)")
-        self.root.geometry("760x520")
-        self._build_ui()
+def print_section(title):
+    print("\n" + "=" * 72)
+    print(f"  {title}")
+    print("=" * 72)
 
-    def _build_ui(self):
-        top = tk.Frame(self.root, padx=10, pady=8)
-        top.pack(fill=tk.X)
+def print_step_by_step_sample(res):
 
-        tk.Label(top, text="Dataset:").pack(side=tk.LEFT)
-        self.ds_var = tk.StringVar(value="Iris")
-        ttk.Combobox(top, textvariable=self.ds_var, values=["Iris", "Wine"], state="readonly", width=10).pack(side=tk.LEFT, padx=4)
+    sample_raw = [5.9, 3.0, 4.8, 1.8]
+    sample_norm = transform_standardizer([sample_raw], res["means"], res["stds"])[0]
 
-        tk.Label(top, text="K:").pack(side=tk.LEFT)
-        self.k_var = tk.IntVar(value=5)
-        tk.Spinbox(top, from_=1, to=25, textvariable=self.k_var, width=4).pack(side=tk.LEFT, padx=4)
+    print_section("STEP-BY-STEP KNN PREDICTION TRACE (Sample Iris Flower)")
+    print(f"1. Raw Input Features:        {[round(v, 2) for v in sample_raw]}")
+    print(f"2. Normalized (Z-score):      {[round(v, 3) for v in sample_norm]}")
+    print("3. Computing Euclidean Distance to all training samples & sorting...")
 
-        tk.Button(top, text="Run Experiments", command=self.run_exp, bg="#2ECC71", fg="white").pack(side=tk.LEFT, padx=4)
-        tk.Button(top, text="Accuracy vs K Chart", command=lambda: save_accuracy_chart(self.ds_var.get(), True), bg="#E17055", fg="white").pack(side=tk.LEFT, padx=4)
+    trace = knn_predict_detailed(
+        res["X_train_norm"],
+        res["y_train"],
+        sample_norm,
+        k=5,
+        metric="euclidean",
+        target_names=res["target_names"],
+    )
 
-        pred = tk.Frame(self.root, padx=10, pady=4)
-        pred.pack(fill=tk.X)
-        tk.Label(pred, text="Iris [sepal_l, sepal_w, petal_l, petal_w]:").pack(side=tk.LEFT)
-        self.iris_entry = tk.Entry(pred, width=22)
-        self.iris_entry.insert(0, "5.1, 3.5, 1.4, 0.2")
-        self.iris_entry.pack(side=tk.LEFT, padx=5)
-        tk.Button(pred, text="Predict Flower", command=self.predict_iris, bg="#0984E3", fg="white").pack(side=tk.LEFT)
+    print("\n4. Top K=5 Nearest Neighbors:")
+    print(f"   {'Rank':<6} {'TrainIdx':<10} {'Distance':>10}   {'Species'}")
+    print("   " + "-" * 42)
+    for nb in trace["neighbors"]:
+        print(f"   {nb['rank']:<6} {nb['train_index']:<10} {nb['distance']:>10.4f}   {nb['species']}")
 
-        self.log = tk.Text(self.root, font=("Consolas", 10), padx=10, pady=8)
-        self.log.pack(fill=tk.BOTH, expand=True, padx=10, pady=8)
-        self.run_exp()
+    print(f"\n5. Majority Vote Tally: {trace['vote_breakdown']}")
+    print(f"6. Final Prediction:    {trace['predicted_name'].upper()} (Confidence: {trace['confidence']:.1f}%)")
 
-    def run_exp(self):
-        res = run_experiments(self.ds_var.get())
-        self.log.delete("1.0", tk.END)
-        self.log.insert(tk.END, f"=== Dataset: {res['dataset']} ===\n")
-        for label, acc, cm in res["comparison"]:
-            self.log.insert(tk.END, f"{label:<24} -> Accuracy: {acc:.2f}%\n")
-        self.log.insert(tk.END, f"\nConfusion Matrix (sklearn Norm, K=5):\n{res['comparison'][-1][2]}\n")
-        self.log.insert(tk.END, "\nOverfitting vs Underfitting (Train vs Test Accuracy):\n")
-        for k, tr, te in zip(res["ks"], res["train_accs"], res["test_accs"]):
-            self.log.insert(tk.END, f"  K={k:<2} -> Train={tr:.1f}% | Test={te:.1f}%\n")
+def run_cli(save_charts=False):
+    for ds_name in ("Iris", "Wine"):
+        res = run_full_experiments(ds_name, k_default=5)
+        st = res["stats"]
 
-    def predict_iris(self):
-        try:
-            vals = [float(x.strip()) for x in self.iris_entry.get().split(",")]
-            if len(vals) != 4:
-                raise ValueError("Enter 4 numbers for Iris.")
-            X, y, _, names = load_dataset("Iris")
-            scaler = StandardScaler()
-            Xn = scaler.fit_transform(X).tolist()
-            qn = scaler.transform([vals]).tolist()[0]
-            lbl, nbrs = knn_predict_one(Xn, y, qn, k=self.k_var.get())
-            messagebox.showinfo("Prediction", f"Predicted Species: {names[lbl]}\nNearest classes: {[names[c] for _, c in nbrs]}")
-        except Exception as err:
-            messagebox.showerror("Error", str(err))
+        print_section(f"DATASET: {ds_name} ({st['n_samples']} samples, {st['n_features']} features)")
+        print("Class Distribution:", st["class_distribution"])
+        print(f"Train Split: {len(res['X_train'])} samples | Test Split: {len(res['X_test'])} samples")
 
-def run_cli():
-    for ds in ("Iris", "Wine"):
-        res = run_experiments(ds)
-        print(f"\n=== Project 12: {ds} Dataset ===")
-        for label, acc, _ in res["comparison"]:
-            print(f"{label:<24} -> {acc:.2f}%")
-        print("Saved chart:", save_accuracy_chart(ds, show_plot=False))
+        print("\nFeature Summary (First 4 features):")
+        print(f"  {'Feature':<32} {'Min':>7} {'Max':>7} {'Mean':>8} {'Std':>8}")
+        print("  " + "-" * 66)
+        for fs in st["feature_stats"][:4]:
+            print(f"  {fs['name']:<32} {fs['min']:>7.2f} {fs['max']:>7.2f} {fs['mean']:>8.2f} {fs['std']:>8.2f}")
+
+        print("\n--- Model Comparison (K=5) ---")
+        print(f"  {'Configuration':<32} {'Accuracy':>10}")
+        print("  " + "-" * 44)
+        for row in res["comparison"]:
+            print(f"  {row['label']:<32} {row['accuracy']:>9.2f}%")
+
+        print("\n--- Confusion Matrix (Scratch KNN, Euclidean, Normalized) ---")
+        names = res["target_names"]
+        cm = res["comparison"][2]["confusion_matrix"]
+        header = "  " + f"{'Actual \\ Pred':<16}" + "".join(f"{n[:10]:>12}" for n in names)
+        print(header)
+        for i, row in enumerate(cm):
+            print("  " + f"{names[i][:15]:<16}" + "".join(f"{val:>12}" for val in row))
+
+        print("\n--- Overfitting (K=1) vs Underfitting (Large K) ---")
+        print(f"  {'K':<5} {'Train Acc':>12} {'Test Acc':>12}   {'Diagnosis'}")
+        print("  " + "-" * 52)
+        for k, tr, te in zip(res["k_values"], res["train_accs"], res["test_accs"]):
+            note = "Overfitting (memorizes train)" if k == 1 else ("Best K" if k == res["best_k"] else ("Underfitting" if k >= 25 else ""))
+            print(f"  {k:<5} {tr:>11.2f}% {te:>11.2f}%   {note}")
+
+        if ds_name == "Iris":
+            print_step_by_step_sample(res)
+
+        if save_charts:
+            chart_path = save_report_charts(ds_name, show_plot=False)
+            print(f"\nSaved report chart to: {chart_path}")
 
 def main():
-    parser = argparse.ArgumentParser(description="KNN Flower Classifier")
-    parser.add_argument("--cli", action="store_true")
+    parser = argparse.ArgumentParser(description="Project 12: KNN Flower Classifier")
+    parser.add_argument("--gui", action="store_true", help="Launch the standalone GUI")
+    parser.add_argument("--save-charts", action="store_true", help="Save static PNG charts")
     args = parser.parse_args()
-    if args.cli:
-        run_cli()
+
+    if args.gui:
+        from gui import launch_gui
+        launch_gui()
     else:
-        root = tk.Tk()
-        FlowerGUI(root)
-        root.mainloop()
+        run_cli(save_charts=args.save_charts)
 
 if __name__ == "__main__":
     main()
