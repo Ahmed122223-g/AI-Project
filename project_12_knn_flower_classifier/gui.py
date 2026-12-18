@@ -7,8 +7,10 @@ from matplotlib.figure import Figure
 
 from knn_engine import (
     evaluate_live_2d,
+    fit_standardizer,
     knn_predict_detailed,
     run_full_experiments,
+    transform_standardizer,
 )
 
 BG_APP = "#F1F5F9"
@@ -222,6 +224,16 @@ class FlowerClassifierGUI:
         tk.Label(dist_row, text="Distance:", bg=BG_CARD, fg=TEXT_MAIN, font=("Segoe UI", 9)).pack(side=tk.LEFT)
         self.metric_var = tk.StringVar(value="euclidean")
         ttk.Combobox(dist_row, textvariable=self.metric_var, values=["euclidean", "manhattan"], state="readonly", width=11).pack(side=tk.RIGHT)
+
+        self.norm_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(
+            left,
+            text="Normalize Features (Z-score)",
+            variable=self.norm_var,
+            bg=BG_CARD,
+            fg=TEXT_MAIN,
+            font=("Segoe UI", 9),
+        ).pack(anchor="w", pady=(3, 4))
 
         act_row = tk.Frame(left, bg=BG_CARD)
         act_row.pack(fill=tk.X, pady=(10, 8))
@@ -486,11 +498,20 @@ class FlowerClassifierGUI:
     def run_prediction(self):
         k = min(int(self.k_var.get()), len(self.points_2d))
         metric = self.metric_var.get()
+        use_norm = self.norm_var.get()
+
+        if use_norm:
+            means, stds = fit_standardizer(self.points_2d)
+            x_tr = transform_standardizer(self.points_2d, means, stds)
+            q_vec = transform_standardizer([self.star_pos], means, stds)[0]
+        else:
+            x_tr = self.points_2d
+            q_vec = self.star_pos
 
         trace = knn_predict_detailed(
-            self.points_2d,
+            x_tr,
             self.labels_2d,
-            self.star_pos,
+            q_vec,
             k=k,
             metric=metric,
             target_names=self.iris_data["target_names"],
@@ -600,7 +621,7 @@ class FlowerClassifierGUI:
         ).pack(anchor="w", pady=(0, 6))
 
         cols = ("method", "score", "acc")
-        self.comp_table = ttk.Treeview(left_card, columns=cols, show="headings", height=4)
+        self.comp_table = ttk.Treeview(left_card, columns=cols, show="headings", height=6)
         self.comp_table.heading("method", text="Method")
         self.comp_table.heading("score", text="Correct")
         self.comp_table.heading("acc", text="Accuracy")
@@ -676,14 +697,17 @@ class FlowerClassifierGUI:
         n_test = len(res["y_test"])
 
         selected = [
-            ("Our Code (Raw Values)", res["comparison"][0]),
-            ("Our Code (Normalized)", res["comparison"][2]),
-            ("scikit-learn (Reference)", res["comparison"][4]),
+            ("Our Code (Euclidean, Raw)", res["comparison"][0]),
+            ("Our Code (Manhattan, Raw)", res["comparison"][1]),
+            ("Our Code (Euclidean, Norm)", res["comparison"][2]),
+            ("Our Code (Manhattan, Norm)", res["comparison"][3]),
+            ("scikit-learn (Euclidean, Norm)", res["comparison"][4]),
+            ("scikit-learn (Manhattan, Norm)", res["comparison"][5]),
         ]
 
-        best_correct = round(selected[1][1]["accuracy"] * n_test / 100.0)
+        best_correct = round(selected[2][1]["accuracy"] * n_test / 100.0)
         self.comp_summary_lbl.config(
-            text=f"Tested on {n_test} unseen samples  •  Our Code got {best_correct}/{n_test} right ({selected[1][1]['accuracy']:.1f}%)"
+            text=f"Tested on {n_test} unseen samples  •  Our Code got {best_correct}/{n_test} right ({selected[2][1]['accuracy']:.1f}%)"
         )
 
         for item in self.comp_table.get_children():
@@ -692,7 +716,7 @@ class FlowerClassifierGUI:
             correct_cnt = round(row["accuracy"] * n_test / 100.0)
             self.comp_table.insert("", tk.END, values=(label, f"{correct_cnt}/{n_test}", f"{row['accuracy']:.1f}%"))
 
-        cm = selected[1][1]["confusion_matrix"]
+        cm = selected[2][1]["confusion_matrix"]
         names = [n.title() for n in res["target_names"]]
         for item in self.breakdown_table.get_children():
             self.breakdown_table.delete(item)
@@ -721,15 +745,16 @@ class FlowerClassifierGUI:
         ax_bar = self.fig_comp.add_subplot(211)
         ax_cm = self.fig_comp.add_subplot(212)
 
-        bar_labels = [lbl for lbl, _ in selected]
+        bar_labels = ["Our\nEucl Raw", "Our\nManh Raw", "Our\nEucl Norm", "Our\nManh Norm", "sklearn\nEucl", "sklearn\nManh"]
         bar_accs = [row["accuracy"] for _, row in selected]
-        bars = ax_bar.bar(bar_labels, bar_accs, color=["#94A3B8", "#2563EB", "#16A34A"], width=0.5)
-        ax_bar.set_ylim(0, 115)
+        bars = ax_bar.bar(bar_labels, bar_accs, color=["#94A3B8", "#94A3B8", "#2563EB", "#0EA5E9", "#16A34A", "#14B8A6"], width=0.55)
+        ax_bar.set_ylim(0, 118)
         ax_bar.set_ylabel("Accuracy (%)")
-        ax_bar.set_title(f"{ds}: Accuracy Comparison (Higher is Better)", fontsize=10, fontweight="bold")
+        ax_bar.set_title(f"{ds}: Euclidean vs Manhattan & Raw vs Normalized", fontsize=10, fontweight="bold")
+        ax_bar.tick_params(axis="x", labelsize=8)
         ax_bar.grid(axis="y", linestyle="--", alpha=0.35)
         for bar, acc in zip(bars, bar_accs):
-            ax_bar.text(bar.get_x() + bar.get_width() / 2, acc + 3, f"{acc:.1f}%", ha="center", fontweight="bold", fontsize=9)
+            ax_bar.text(bar.get_x() + bar.get_width() / 2, acc + 3, f"{acc:.1f}%", ha="center", fontweight="bold", fontsize=8)
 
         ax_cm.imshow(cm, cmap="Blues")
         ax_cm.set_title("Confusion Matrix: Where Did KNN Make Mistakes? (Diagonal = Correct)", fontsize=9, fontweight="bold")
