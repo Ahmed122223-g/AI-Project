@@ -17,9 +17,17 @@ def print_step_by_step_sample(res):
     sample_raw = [5.9, 3.0, 4.8, 1.8]
     sample_norm = transform_standardizer([sample_raw], res["means"], res["stds"])[0]
 
+    raw_rounded = []
+    for v in sample_raw:
+        raw_rounded.append(round(v, 2))
+
+    norm_rounded = []
+    for v in sample_norm:
+        norm_rounded.append(round(v, 3))
+
     print_section("STEP-BY-STEP KNN PREDICTION TRACE (Sample Iris Flower)")
-    print(f"1. Raw Input Features:        {[round(v, 2) for v in sample_raw]}")
-    print(f"2. Normalized (Z-score):      {[round(v, 3) for v in sample_norm]}")
+    print(f"1. Raw Input Features:        {raw_rounded}")
+    print(f"2. Normalized (Z-score):      {norm_rounded}")
     print("3. Computing Euclidean Distance to all training samples & sorting...")
 
     trace = knn_predict_detailed(
@@ -64,16 +72,32 @@ def run_cli(save_charts=False):
         print("\n--- Confusion Matrix (Scratch KNN, Euclidean, Normalized) ---")
         names = res["target_names"]
         cm = res["comparison"][2]["confusion_matrix"]
-        header = "  " + f"{'Actual \\ Pred':<16}" + "".join(f"{n[:10]:>12}" for n in names)
+        header = "  " + f"{'Actual \\ Pred':<16}"
+        for n in names:
+            header = header + f"{n[:10]:>12}"
         print(header)
-        for i, row in enumerate(cm):
-            print("  " + f"{names[i][:15]:<16}" + "".join(f"{val:>12}" for val in row))
+        for i in range(len(cm)):
+            row = cm[i]
+            row_text = "  " + f"{names[i][:15]:<16}"
+            for val in row:
+                row_text = row_text + f"{val:>12}"
+            print(row_text)
 
         print("\n--- Overfitting (K=1) vs Underfitting (Large K) ---")
         print(f"  {'K':<5} {'Train Acc':>12} {'Test Acc':>12}   {'Diagnosis'}")
         print("  " + "-" * 52)
-        for k, tr, te in zip(res["k_values"], res["train_accs"], res["test_accs"]):
-            note = "Overfitting (memorizes train)" if k == 1 else ("Best K" if k == res["best_k"] else ("Underfitting" if k >= 25 else ""))
+        for i in range(len(res["k_values"])):
+            k = res["k_values"][i]
+            tr = res["train_accs"][i]
+            te = res["test_accs"][i]
+            if k == 1:
+                note = "Overfitting (memorizes train)"
+            elif k == res["best_k"]:
+                note = "Best K"
+            elif k >= 25:
+                note = "Underfitting"
+            else:
+                note = ""
             print(f"  {k:<5} {tr:>11.2f}% {te:>11.2f}%   {note}")
 
         if ds_name == "Iris":
