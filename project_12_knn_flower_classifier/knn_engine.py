@@ -1,5 +1,4 @@
 import math
-import os
 import random
 from collections import Counter
 
@@ -27,7 +26,7 @@ def load_dataset(name="Iris"):
         y.append(int(label))
 
     feature_names = list(data.feature_names)
-    target_names = list(data.target_names)
+    target_names = [str(name) for name in data.target_names]
     return X, y, feature_names, target_names
 
 
@@ -171,7 +170,9 @@ def compute_distance(a, b, metric="euclidean"):
         return euclidean_distance(a, b)
 
 
-def knn_predict_detailed(X_train, y_train, x_query, k=5, metric="euclidean", target_names=None):
+def knn_predict_detailed(X_train, y_train, x_query, k=5, metric="euclidean"):
+    if not 1 <= k <= len(X_train):
+        raise ValueError("K must be between 1 and the training size.")
     distances = []
     for idx in range(len(X_train)):
         xt = X_train[idx]
@@ -187,50 +188,26 @@ def knn_predict_detailed(X_train, y_train, x_query, k=5, metric="euclidean", tar
         k_labels.append(item[2])
 
     votes = Counter(k_labels)
-    predicted_class, top_votes = votes.most_common(1)[0]
-    confidence = (top_votes / k) * 100.0
-
-    neighbor_details = []
-    rank = 1
-    for item in k_nearest:
-        d = item[0]
-        idx = item[1]
-        label = item[2]
-        if target_names is not None:
-            species_name = target_names[label]
-        else:
-            species_name = str(label)
-
-        neighbor_details.append({
-            "rank": rank,
-            "train_index": idx,
-            "distance": d,
-            "label": label,
-            "species": species_name,
-            "features": X_train[idx],
-        })
-        rank = rank + 1
-
-    vote_breakdown = {}
-    for lbl in sorted(votes.keys()):
-        if target_names is not None:
-            name = target_names[lbl]
-        else:
-            name = str(lbl)
-        vote_breakdown[name] = votes[lbl]
-
-    if target_names is not None:
-        predicted_name = target_names[predicted_class]
-    else:
-        predicted_name = str(predicted_class)
+    highest = max(votes.values())
+    # Break vote ties by class ID, as in scikit-learn.
+    predicted_class = min(label for label in votes if votes[label] == highest)
+    neighbors = [item[1] for item in k_nearest]
 
     return {
         "predicted_class": predicted_class,
-        "predicted_name": predicted_name,
-        "confidence": confidence,
-        "neighbors": neighbor_details,
-        "vote_breakdown": vote_breakdown,
+        "neighbors": neighbors,
     }
+
+
+def predict_flower(res, measurements, k=5, metric="euclidean", normalize=True):
+    flower = [float(value) for value in measurements]
+    if len(flower) != 4 or not all(math.isfinite(v) and v > 0 for v in flower):
+        raise ValueError("Enter four positive, finite measurements in cm.")
+    training = res["X_train"]
+    if normalize:
+        training = res["X_train_norm"]
+        flower = transform_standardizer([flower], res["means"], res["stds"])[0]
+    return knn_predict_detailed(training, res["y_train"], flower, k, metric)
 
 
 def knn_predict_batch(X_train, y_train, X_test, k=5, metric="euclidean"):
@@ -301,27 +278,20 @@ def run_full_experiments(dataset_name="Iris", k_default=5):
             "label": label,
             "accuracy": acc,
             "confusion_matrix": cm,
-            "preds": preds,
         })
 
-    all_k = [1, 2, 3, 5, 7, 9, 11, 15, 21, 25, 31]
-    k_values = []
-    for k in all_k:
-        if k <= len(X_train_norm):
-            k_values.append(k)
-
+    k_values = [1, 3, 5, 7, 11, 15, 21, 31, 51, 75, len(X_train)]
     train_accs = []
     test_accs = []
+    sklearn_accs = []
     for k in k_values:
         tr_preds = knn_predict_batch(X_train_norm, y_train, X_train_norm, k=k, metric="euclidean")
         te_preds = knn_predict_batch(X_train_norm, y_train, X_test_norm, k=k, metric="euclidean")
         train_accs.append(compute_accuracy(y_train, tr_preds))
         test_accs.append(compute_accuracy(y_test, te_preds))
-
-    best_idx = 0
-    for i in range(1, len(k_values)):
-        if test_accs[i] > test_accs[best_idx]:
-            best_idx = i
+        clf = KNeighborsClassifier(n_neighbors=k, metric="euclidean")
+        clf.fit(X_train_norm, y_train)
+        sklearn_accs.append(clf.score(X_test_norm, y_test) * 100)
 
     return {
         "dataset": dataset_name,
@@ -329,142 +299,14 @@ def run_full_experiments(dataset_name="Iris", k_default=5):
         "target_names": target_names,
         "stats": stats,
         "X_train": X_train,
-        "X_test": X_test,
         "y_train": y_train,
-        "y_test": y_test,
+        "test_size": len(y_test),
         "X_train_norm": X_train_norm,
-        "X_test_norm": X_test_norm,
         "means": means,
         "stds": stds,
         "comparison": comparison,
         "k_values": k_values,
         "train_accs": train_accs,
         "test_accs": test_accs,
-        "best_k": k_values[best_idx],
-        "best_test_acc": test_accs[best_idx],
+        "sklearn_accs": sklearn_accs,
     }
-
-
-def evaluate_live_2d(X_train_2d, y_train, X_test_2d, y_test, target_names, k_default=5):
-    means, stds = fit_standardizer(X_train_2d)
-    X_tr_n = transform_standardizer(X_train_2d, means, stds)
-    X_te_n = transform_standardizer(X_test_2d, means, stds)
-    num_classes = len(target_names)
-    k_use = min(k_default, len(X_train_2d))
-
-    configs = [
-        ("Scratch KNN (Euclidean, Raw)", X_train_2d, X_test_2d, "euclidean", False),
-        ("Scratch KNN (Manhattan, Raw)", X_train_2d, X_test_2d, "manhattan", False),
-        ("Scratch KNN (Euclidean, Norm)", X_tr_n, X_te_n, "euclidean", False),
-        ("Scratch KNN (Manhattan, Norm)", X_tr_n, X_te_n, "manhattan", False),
-        ("sklearn KNN (Euclidean, Norm)", X_tr_n, X_te_n, "euclidean", True),
-        ("sklearn KNN (Manhattan, Norm)", X_tr_n, X_te_n, "manhattan", True),
-    ]
-
-    comparison = []
-    for label, xtr, xte, metric, use_sklearn in configs:
-        if use_sklearn:
-            clf = KNeighborsClassifier(n_neighbors=k_use, metric=metric)
-            clf.fit(xtr, y_train)
-            preds = list(clf.predict(xte))
-            acc = sk_accuracy_score(y_test, preds) * 100.0
-            cm_labels = list(range(num_classes))
-            cm = sk_confusion_matrix(y_test, preds, labels=cm_labels).tolist()
-        else:
-            preds = knn_predict_batch(xtr, y_train, xte, k=k_use, metric=metric)
-            acc = compute_accuracy(y_test, preds)
-            cm = compute_confusion_matrix(y_test, preds, num_classes)
-
-        comparison.append({
-            "label": label,
-            "accuracy": acc,
-            "confusion_matrix": cm,
-            "preds": preds,
-        })
-
-    all_k = [1, 2, 3, 5, 7, 9, 11, 15, 21, 25, 31]
-    k_values = []
-    for k in all_k:
-        if k <= len(X_tr_n):
-            k_values.append(k)
-
-    train_accs = []
-    test_accs = []
-    for k in k_values:
-        tr_p = knn_predict_batch(X_tr_n, y_train, X_tr_n, k=k, metric="euclidean")
-        te_p = knn_predict_batch(X_tr_n, y_train, X_te_n, k=k, metric="euclidean")
-        train_accs.append(compute_accuracy(y_train, tr_p))
-        test_accs.append(compute_accuracy(y_test, te_p))
-
-    best_idx = 0
-    for i in range(1, len(k_values)):
-        if test_accs[i] > test_accs[best_idx]:
-            best_idx = i
-
-    return {
-        "dataset": "Iris (Live Edited)",
-        "target_names": target_names,
-        "stats": {"n_samples": len(X_train_2d) + len(X_test_2d), "n_features": 2},
-        "X_train": X_train_2d,
-        "y_test": y_test,
-        "comparison": comparison,
-        "k_values": k_values,
-        "train_accs": train_accs,
-        "test_accs": test_accs,
-        "best_k": k_values[best_idx],
-        "best_test_acc": test_accs[best_idx],
-    }
-
-
-def save_report_charts(dataset_name="Iris", show_plot=False):
-    import matplotlib.pyplot as plt
-
-    res = run_full_experiments(dataset_name)
-    cm = res["comparison"][2]["confusion_matrix"]
-    names = res["target_names"]
-
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.6))
-
-    ax1.plot(res["k_values"], res["train_accs"], marker="o", linewidth=2, label="Train Accuracy")
-    ax1.plot(res["k_values"], res["test_accs"], marker="s", linewidth=2, label="Test Accuracy")
-    ax1.axvline(x=1, color="#E74C3C", linestyle="--", alpha=0.6, label="K=1 (Overfitting)")
-    ax1.axvline(x=res["best_k"], color="#2ECC71", linestyle=":", linewidth=2, label=f"Best K={res['best_k']}")
-    ax1.set_title(f"{dataset_name}: Accuracy vs K (Overfitting & Underfitting)")
-    ax1.set_xlabel("Number of Neighbors (K)")
-    ax1.set_ylabel("Accuracy (%)")
-    ax1.set_ylim(50, 103)
-    ax1.grid(True, linestyle="--", alpha=0.4)
-    ax1.legend(fontsize=8)
-
-    im = ax2.imshow(cm, cmap="Blues")
-    ax2.set_title(f"{dataset_name}: Confusion Matrix (Scratch KNN, K=5)")
-    ax2.set_xticks(range(len(names)))
-    ax2.set_yticks(range(len(names)))
-    ax2.set_xticklabels(names, rotation=20, fontsize=8)
-    ax2.set_yticklabels(names, fontsize=8)
-    ax2.set_xlabel("Predicted Label")
-    ax2.set_ylabel("Actual Label")
-
-    max_v = 1
-    for row in cm:
-        if max(row) > max_v:
-            max_v = max(row)
-
-    for i in range(len(cm)):
-        for j in range(len(cm[i])):
-            if cm[i][j] > max_v / 2:
-                txt_color = "white"
-            else:
-                txt_color = "black"
-            ax2.text(j, i, str(cm[i][j]), ha="center", va="center", color=txt_color, fontweight="bold")
-
-    fig.colorbar(im, ax=ax2, fraction=0.046, pad=0.04)
-    plt.tight_layout()
-
-    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), f"knn_{dataset_name.lower()}_chart.png")
-    plt.savefig(out, dpi=150)
-    if show_plot:
-        plt.show()
-    else:
-        plt.close(fig)
-    return out

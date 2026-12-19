@@ -47,7 +47,7 @@ python main.py --cli
 | 11 | Genetic String Evolver | [project_11_genetic_string_evolver](./project_11_genetic_string_evolver) | Lec 6 |
 | 12 | KNN Flower Classifier | [project_12_knn_flower_classifier](./project_12_knn_flower_classifier) | Lec 8 |
 | 13 | Family Relations Reasoner | [project_13_family_relations_reasoner](./project_13_family_relations_reasoner) | Lec 7 |
-| 14 | Maze Pathfinding Visualizer | [project_014_maze_pathfinding](./project_014_maze_pathfinding) | Lec 2, Lec 3 |
+| 14 | Maze Pathfinding Visualizer | [project_14_maze_pathfinding](./project_14_maze_pathfinding) | Lec 2, Lec 3 |
 | 15 | 8-Puzzle & 15-Puzzle Solver | [project_15_eight_puzzle_solver](./project_15_eight_puzzle_solver) | Lec 2, Lec 3 |
 | 16 | Egypt Route Planner | [project_16_egypt_route_planner](./project_16_egypt_route_planner) | Lec 2, Lec 3 |
 | 17 | Connect-Four AI | [project_17_connect_four_ai](./project_17_connect_four_ai) | Lec 4 |
