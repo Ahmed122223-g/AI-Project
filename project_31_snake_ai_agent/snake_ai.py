@@ -57,6 +57,33 @@ def reachable_count(grid_size, body, start):
                 q.append((nr, nc))
     return len(vis)
 
+def cycle_order(n):
+    """Reserve the first column for the return leg of a Hamiltonian cycle."""
+    if n % 2:
+        raise ValueError("A square cycle requires an even side.")
+    route = [(0, 0)]
+    for row in range(n):
+        columns = range(1, n) if row % 2 == 0 else range(n - 1, 0, -1)
+        route.extend((row, col) for col in columns)
+    route.extend((row, 0) for row in range(n - 1, 0, -1))
+    mid = n // 2
+    if route[route.index((mid, mid)) - 1] != (mid, mid - 1):
+        route.reverse()
+    return {cell: index for index, cell in enumerate(route)}
+
+
+def cycle_move(order, snake, food):
+    # Never skip the food or overtake the tail. Entering the tail is legal
+    # when it vacates its cell. A unit advance is always available.
+    head = snake[0]
+    def ahead(cell):
+        return (order[cell] - order[head]) % len(order)
+
+    limit = min(ahead(food), ahead(snake[-1]))
+    candidates = [(head[0] + dr, head[1] + dc) for dr, dc in DIRS]
+    return max((cell for cell in candidates if cell in order and ahead(cell) <= limit), key=ahead)
+
+
 def choose_move(grid_size, snake, food, mode="Safe A*", weights=(1.0, 0.8, 0.3)):
     head = snake[0]
     valid = []
@@ -95,27 +122,51 @@ def choose_move(grid_size, snake, food, mode="Safe A*", weights=(1.0, 0.8, 0.3))
     )
     return best_mv, [head, best_mv]
 
-def play_snake_game(grid_size=10, mode="Safe A*", weights=(1.0, 0.8, 0.3), seed=None, max_steps=250):
-    rng = random.Random(seed)
-    snake = [(grid_size // 2, grid_size // 2), (grid_size // 2, grid_size // 2 - 1)]
-    free = [(r, c) for r in range(grid_size) for c in range(grid_size) if (r, c) not in snake]
-    food = rng.choice(free)
-    score = 0
-
-    for _ in range(max_steps):
-        nxt, _ = choose_move(grid_size, snake, food, mode, weights)
-        if nxt is None or nxt in snake[:-1]:
-            return score, False
-        snake.insert(0, nxt)
-        if nxt == food:
-            score += 1
-            free = [(r, c) for r in range(grid_size) for c in range(grid_size) if (r, c) not in snake]
-            if not free:
-                return score, True
-            food = rng.choice(free)
+def snake_moves(strategy,n,seed,weights=(1.0,0.8,0.3)):
+    rng=random.Random(seed)
+    snake=[(n//2,n//2),(n//2,n//2-1)]
+    cells=[(r,c) for r in range(n) for c in range(n)]
+    food=None
+    order=cycle_order(n) if strategy=="Full board" and n%2==0 else None
+    if strategy=="Full board" and not order:
+        strategy="Safe A*"
+    seen=set()
+    while True:
+        if food is None:
+            occupied=set(snake)
+            free=[p for p in cells if p not in occupied]
+            food=rng.choice(free) if free else None
+            seen.clear()
+        yield snake,food
+        if not food:
+            return
+        if order:
+            nxt=cycle_move(order,snake,food)
         else:
-            snake.pop()
-    return score, True
+            nxt,_=choose_move(n,snake,food,strategy,weights)
+        if nxt is None:
+            return
+        state=None if order else tuple(snake)
+        if not order and state in seen:
+            r,c=snake[0]
+            options=[(r+a,c+b) for a,b in DIRS
+                     if 0<=r+a<n and 0<=c+b<n and (r+a,c+b) not in snake[:-1]]
+            nxt=rng.choice(options)
+            seen.clear()
+        if not order:
+            seen.add(state)
+        snake=[nxt]+(snake if nxt==food else snake[:-1])
+        if nxt==food:
+            food=None
+
+
+def play_snake_game(grid_size=10, mode="Safe A*", weights=(1.0, 0.8, 0.3), seed=None, max_steps=None):
+    # Benchmarks may sample a fixed window. Only a full board counts as a win.
+    for step, (snake, food) in enumerate(snake_moves(mode, grid_size, seed, weights)):
+        if max_steps is not None and step >= max_steps:
+            break
+    return len(snake)-2, food is None
+
 
 def evolve_snake_weights():
     pop = [(random.uniform(0.5, 2.0), random.uniform(0.2, 2.0), random.uniform(0.0, 1.0)) for _ in range(8)]

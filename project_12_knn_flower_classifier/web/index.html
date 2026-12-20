@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Iris Acres · Flower Field</title>
+<link rel="stylesheet" href="style.css?v=3"><link rel="icon" href="mark.svg">
+<script defer src="lab.js?v=3"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+ <div class="brand"><img src="mark.svg" alt="">Iris<span>Acres</span></div>
+ <nav aria-label="Workspace"><button data-page="0" class="active"><i data-icon="flower"></i>The field</button><button data-page="1"><i data-icon="bars"></i>Benchmarks</button><button data-page="2"><i data-icon="curve"></i>K explorer</button></nav>
+ <div class="tools"><span id="status">Connecting</span><button id="help" aria-label="How it works" title="How it works"><i data-icon="help"></i></button></div>
+</div></header>
+<div id="atlasLinks" hidden style="max-width:1180px;margin:14px auto;padding:0 5%;font:600 15px system-ui">
+<a href="/" style="color:inherit">← Library</a><span style="float:right"><a style="color:inherit" href="/lab/11/">‹ Prev</a>　<a style="color:inherit" href="/lab/13/">Next ›</a></span></div>
+<script>document.getElementById("atlasLinks").hidden=!location.pathname.startsWith("/lab/12/")</script>
+<main class="wrap">
+ <div class="intro"><div><h1 id="title">Flower classifier</h1><p id="subtitle">Adjust the measurements to see K-nearest neighbors in action.</p></div>
+ <div class="actions" id="actions"><button id="reset"><i data-icon="reset"></i>Reset</button><button id="sample" class="secondary"><i data-icon="shuffle"></i>New flower</button></div>
+ <div class="seg" id="datasets" hidden><button class="active">Iris</button><button>Wine</button></div>
+ </div>
+ <div id="error" role="alert" hidden></div>
+ <section class="layout" id="classifier">
+  <div class="card inputs">
+   <h2><i data-icon="tune"></i>New specimen <small>cm</small></h2>
+   <div id="features"></div>
+   <div class="rule"></div><h2><i data-icon="layers"></i>Model settings</h2>
+   <div class="row"><label for="k">Neighbors (K)</label><div class="step"><button id="minus" aria-label="Fewer neighbors">−</button><input type="number" id="k" value="5" min="1" max="114"><button id="plus" aria-label="More neighbors">+</button></div></div>
+   <div class="seg" id="metrics" aria-label="Distance metric"><button class="active">Euclidean</button><button>Manhattan</button></div>
+   <label class="row switch">Z-score normalization<input type="checkbox" id="norm" checked></label>
+   <button id="play" class="primary" disabled><i data-icon="play"></i>Run field trial</button>
+  </div>
+  <div class="farm">
+   <div id="scene">
+    <div id="plots"></div>
+    <div id="walker"><svg viewBox="0 0 154 177" id="farmer" aria-label="Farmer carrying the new iris">
+<defs>
+ <linearGradient id="straw" x2=".25" y2="1"><stop stop-color="#fff0a0"/><stop offset=".6" stop-color="#faba44"/><stop offset="1" stop-color="#c57727"/></linearGradient>
+ <linearGradient id="jeans" x2="0" y2="1"><stop stop-color="#5aa5bb"/><stop offset="1" stop-color="#23536c"/></linearGradient>
+</defs>
+<ellipse cx="69" cy="165" rx="47" ry="7" fill="#633312" opacity=".25"/>
+<g stroke-linecap="round" stroke-linejoin="round" stroke-width="3" stroke="#563422">
+<g id="legs">
+<g><path fill="url(#jeans)" d="M46 123L46 151H65L72 123"/><path fill="#824321" d="M44 145H65L66 152Q78 153 74 163H44Z"/><path d="M45 159H72"/></g>
+<g><path fill="url(#jeans)" d="M69 123L74 151H94L90 123"/><path fill="#824321" d="M72 145H94L95 152Q108 153 104 163H74Z"/><path d="M76 159H102"/></g>
+</g>
+<g id="body">
+<path fill="#dd612c" d="M44 90Q27 99 30 124L47 131H92L99 105L86 87Z"/>
+<path fill="#ffbd7c" d="M31 118Q21 134 39 138L47 124Z"/>
+<path fill="url(#jeans)" d="M45 137Q40 123 48 111L46 92H55L59 108H80L82 91H90L89 108Q100 126 94 137Z"/>
+<path fill="#408099" d="M58 116H82L80 128Q70 136 60 128Z"/><path stroke="#9ed5d9" d="M62 120H77"/>
+<g fill="#ffdb6a" stroke-width="1.5"><circle cx="53" cy="109" r="3"/><circle cx="86" cy="109" r="3"/></g>
+<path fill="#724026" d="M28 51Q18 82 42 94L60 85L104 73L107 40Z"/>
+<path fill="#ffbd7c" d="M44 51Q32 51 31 66Q32 77 44 77Q47 101 75 101Q108 101 107 70L103 45Z"/>
+<path fill="#804124" d="M38 54L43 69Q53 65 55 52Q81 62 95 48L92 38H40Z"/>
+<g fill="#39261e" stroke="none"><ellipse cx="64" cy="70" rx="4" ry="6"/><ellipse cx="94" cy="69" rx="4" ry="6"/></g>
+<path d="M59 61L67 60M90 59L97 60" fill="none"/>
+<path stroke="#e58c59" d="M80 70Q89 78 79 77" fill="none"/>
+<path stroke="#ff9273" stroke-width="6" d="M54 78L60 78M98 76H101"/>
+<path fill="#643820" d="M80 79Q88 74 97 83Q89 90 80 84Q72 92 60 84Q68 75 80 79Z"/>
+<path d="M75 89Q81 93 86 88" fill="none" stroke-width="2"/>
+<g transform="rotate(-7 66 42)">
+<path fill="url(#straw)" d="M30 37Q34 3 64 5Q100 6 101 37Z"/>
+<path fill="#b8532d" d="M32 26Q59 35 98 26L102 40H30Z"/>
+<ellipse fill="url(#straw)" cx="66" cy="43" rx="61" ry="12"/>
+<path stroke="#ffeba0" fill="none" d="M12 41Q28 31 98 37M45 18Q53 10 67 11"/>
+<path stroke="#ab6424" stroke-width="2" d="M26 42L20 45M42 41L38 47M60 42V48M82 42L85 48M102 42L108 45"/>
+</g>
+<g id="arm"><path d="M92 108Q99 120 112 109L119 120Q99 145 85 118" fill="#ed7136"/>
+<path stroke="#356338" stroke-width="4" d="M112 132L126 77"/>
+<path fill="#6aab39" stroke="#315b2b" d="M120 104Q118 84 103 88Q103 99 120 104M121 99Q132 84 143 90Q140 100 121 99Z"/>
+<path fill="#ffc588" d="M108 111Q108 99 119 103Q132 110 120 120Q109 123 108 111Z"/>
+<g id="held" stroke="#704062" stroke-width="2.5" fill="currentColor">
+<path d="M126 83C110 75 100 60 119 63Q127 35 135 62C157 53 147 76 126 83Z"/>
+<path d="M127 74Q108 65 104 79Q109 91 125 80Q139 95 149 79Q146 69 127 74Z"/>
+<circle cx="126" cy="75" r="5" fill="#ffdd53"/></g></g></g></g></svg>
+    </div>
+    <div id="caption" aria-live="polite"></div>
+   </div>
+   <div class="results">
+    <div class="row summary"><div><span id="species">Preparing the field…</span> <strong id="share"></strong></div>
+     <div><button id="expand" disabled><i data-icon="dots"></i>Map</button><button id="trace" disabled><i data-icon="layers"></i>Steps</button></div></div>
+    <div id="votes"></div>
+    <div class="row info"><span id="votesK"></span><span>Vote share · not probability</span></div>
+   </div>
+  </div>
+  <div id="mapPanel" hidden><div class="seg" id="axes"><button class="active">Petal</button><button>Sepal</button></div><div id="map"></div></div>
+ </section>
+ <section id="bench" hidden></section><section id="curve" hidden></section>
+ <footer><span id="foot"></span><span>IRIS ACRES &nbsp; / &nbsp; KNN</span></footer>
+</main>
+<dialog id="dialog"><div class="row"><h2 id="modalTitle"></h2><button aria-label="Close" id="close">×</button></div><div id="content"></div></dialog>
+<div id="tip" role="tooltip" hidden></div>
+</body></html>

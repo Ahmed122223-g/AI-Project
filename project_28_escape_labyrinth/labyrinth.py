@@ -100,7 +100,38 @@ def minimax_player(grid, player, guards, keys, exit_pos, depth, maximizing, use_
         new_guards.append(pth[1] if len(pth) > 1 else g)
     return minimax_player(grid, player, tuple(new_guards), keys, exit_pos, depth - 1, True, use_ab, alpha, beta, weights, stats)
 
-def simulate_game(lab, mode="Alpha-Beta", weights=(2.0, 3.0, 4.0), max_turns=60):
+def escape_route(grid, start, guards, keys, goal, blocked):
+    """Search alternative futures against the same deterministic guard moves."""
+    from collections import deque
+    from functools import lru_cache
+
+    @lru_cache(maxsize=5000)
+    def chase(index, guard, target):
+        path = next_step_search(grid, guard, target, "Greedy" if index else "A*")
+        return path[1] if len(path)>1 else guard
+
+    initial=(start,tuple(guards),frozenset(keys))
+    queue=deque([(initial,[])])
+    seen=set(blocked)
+    while queue and len(seen)<12000:
+        ((r,c),positions,left),path=queue.popleft()
+        for dr,dc in DIRS:
+            y,x=r+dr,c+dc
+            p=y,x
+            if not (0<=y<len(grid) and 0<=x<len(grid)) or grid[y][x]=="#" or p in positions:
+                continue
+            remaining=left-{p}
+            if p==goal and not remaining:
+                return path+[p],len(seen)
+            moved=tuple(chase(i,g,p) for i,g in enumerate(positions))
+            state=p,moved,remaining
+            if p not in moved and state not in seen:
+                seen.add(state)
+                queue.append((state,path+[p]))
+    return [],len(seen)
+
+
+def simulate_game(lab, mode="Alpha-Beta", weights=(2.0, 3.0, 4.0), max_turns=60, trace=None):
     grid = lab["grid"]
     player = lab["player"]
     guards = list(lab["guards"])
@@ -108,8 +139,21 @@ def simulate_game(lab, mode="Alpha-Beta", weights=(2.0, 3.0, 4.0), max_turns=60)
     exit_pos = lab["exit"]
     nodes_total = 0
 
+    if trace is not None:
+        trace.append((player, guards[:], keys.copy()))
+    visited=set()
+    route=[]
     for _ in range(max_turns):
-        if mode == "Baseline A*":
+        state=player,tuple(guards),frozenset(keys)
+        if state in visited and not route:
+            route,count=escape_route(grid,player,guards,keys,exit_pos,set())
+            nodes_total+=count
+            if not route:
+                return False,nodes_total
+        visited.add(state)
+        if route:
+            player=route.pop(0)
+        elif mode == "Baseline A*":
             target = min(keys, key=lambda k: abs(player[0] - k[0]) + abs(player[1] - k[1])) if keys else exit_pos
             pth = next_step_search(grid, player, target, "A*")
             player = pth[1] if len(pth) > 1 else player
@@ -119,6 +163,8 @@ def simulate_game(lab, mode="Alpha-Beta", weights=(2.0, 3.0, 4.0), max_turns=60)
             nodes_total += st["nodes"]
 
         keys.discard(player)
+        if trace is not None:
+            trace.append((player, guards[:], keys.copy()))
         if player == exit_pos and not keys:
             return True, nodes_total
         if player in guards:
@@ -127,6 +173,8 @@ def simulate_game(lab, mode="Alpha-Beta", weights=(2.0, 3.0, 4.0), max_turns=60)
         for idx, g in enumerate(guards):
             pth = next_step_search(grid, g, player, "A*" if idx == 0 else "Greedy")
             guards[idx] = pth[1] if len(pth) > 1 else g
+        if trace is not None:
+            trace[-1] = (player, guards[:], keys.copy())
         if player in guards:
             return False, nodes_total
     return False, nodes_total

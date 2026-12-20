@@ -1,3 +1,12 @@
+# Open the web lab before loading any desktop dependencies.
+if __name__ == "__main__":
+    import sys
+    if "--cli" not in sys.argv:
+        from pathlib import Path
+        from runpy import run_path
+        run_path(str(Path(__file__).resolve().parents[1] / "web_start.py"))["launch"](4)
+        raise SystemExit
+
 import argparse
 from gui import launch_gui
 from optimizer import FUNCTIONS, compare_100_runs, save_convergence_chart

@@ -1,3 +1,12 @@
+# Open the web lab before loading any desktop dependencies.
+if __name__ == "__main__":
+    import sys
+    if "--cli" not in sys.argv:
+        from pathlib import Path
+        from runpy import run_path
+        run_path(str(Path(__file__).resolve().parents[1] / "web_start.py"))["launch"](3)
+        raise SystemExit
+
 import argparse
 from gui import launch_gui, run_scaling_chart
 from logic_engine import (

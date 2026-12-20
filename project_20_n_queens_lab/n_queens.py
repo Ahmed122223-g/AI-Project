@@ -21,11 +21,12 @@ def conflicts(state):
 def random_state(n):
     return [random.randrange(n) for _ in range(n)]
 
-def solve_hc(n, variant="random_restart", max_steps=300):
+def solve_hc(n, variant="random_restart", max_steps=300, trace=None):
     t0 = time.perf_counter()
     curr = random_state(n)
     curr_h = conflicts(curr)
     history = [curr_h]
+    if trace is not None: trace.append(curr[:])
     steps = 0
 
     for _ in range(max_steps):
@@ -96,10 +97,11 @@ def solve_hc(n, variant="random_restart", max_steps=300):
                 break
 
         history.append(curr_h)
+        if trace is not None: trace.append(curr[:])
 
     return {"name": f"HC ({variant})", "state": curr, "conflicts": curr_h, "solved": curr_h == 0, "steps": steps, "history": history, "ms": (time.perf_counter() - t0) * 1000}
 
-def solve_ga(n, pop_size=40, mutation_rate=0.2, crossover_type="single", max_gens=250):
+def solve_ga(n, pop_size=40, mutation_rate=0.2, crossover_type="single", max_gens=250, trace=None):
     t0 = time.perf_counter()
     pop = [random_state(n) for _ in range(pop_size)]
     history = []
@@ -109,6 +111,7 @@ def solve_ga(n, pop_size=40, mutation_rate=0.2, crossover_type="single", max_gen
         scored.sort(key=lambda x: x[0])
         best_h, best_ind = scored[0]
         history.append(best_h)
+        if trace is not None: trace.append(best_ind[:])
         if best_h == 0:
             return {"name": "Genetic Algorithm", "state": best_ind, "conflicts": 0, "solved": True, "steps": gen, "history": history, "ms": (time.perf_counter() - t0) * 1000}
 
